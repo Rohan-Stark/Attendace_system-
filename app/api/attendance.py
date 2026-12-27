@@ -26,6 +26,8 @@ from app.core.deps import get_current_active_user, require_role
 from app.models.user import User, UserRole
 from app.models.student import StudentProfile, StudentStatus
 from app.models.session import ClassSession, SessionStatus
+from app.models.subject import Subject
+from app.models.subject_enrollment import StudentSubject, TeacherSubject
 from app.models.attendance import AttendanceRecord, AttendanceStatus, MarkingMethod
 from app.models.face import FaceEmbedding
 from app.models.audit import AuditLog
@@ -57,6 +59,23 @@ def _build_record_response(record: AttendanceRecord) -> AttendanceRecordResponse
         status=record.status.value,
         marking_method=record.marking_method.value,
         marked_at=record.marked_at,
+    )
+
+
+def _build_session_response(session: ClassSession) -> AttendanceSessionResponse:
+    return AttendanceSessionResponse(
+        id=session.id,
+        teacher_id=session.teacher_id,
+        department_id=session.department_id,
+        semester=session.semester,
+        section=session.section,
+        subject_id=session.subject_id,
+        subject_name=session.subject.name if session.subject else None,
+        subject_code=session.subject.code if session.subject else None,
+        date=session.date,
+        started_at=session.started_at,
+        submitted_at=session.submitted_at,
+        status=session.status.value,
     )
 
 
@@ -108,11 +127,36 @@ def create_session(
     today = get_current_date()
     now = get_current_datetime()
 
+    selected_subject = None
+    session_semester = body.semester
+    if body.subject_id is not None:
+        selected_subject = db.query(Subject).filter(
+            Subject.id == body.subject_id,
+            Subject.department_id == current_user.department_id,
+            Subject.is_active == True,
+        ).first()
+        if not selected_subject:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Selected subject not found in your department.",
+            )
+        assigned = db.query(TeacherSubject).filter(
+            TeacherSubject.teacher_user_id == current_user.id,
+            TeacherSubject.subject_id == selected_subject.id,
+        ).first()
+        if not assigned:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You have not selected this subject in your Subjects tab.",
+            )
+        session_semester = selected_subject.semester
+
     session = ClassSession(
         teacher_id=current_user.id,
         department_id=current_user.department_id,
-        semester=body.semester,
+        semester=session_semester,
         section=body.section,
+        subject_id=selected_subject.id if selected_subject else None,
         date=today,
         started_at=now,
         status=SessionStatus.active,
@@ -120,43 +164,46 @@ def create_session(
     db.add(session)
     db.flush()  # Get session.id
 
-    # Pre-populate ABSENT records for all active students in this department/semester/section
-    students = db.query(StudentProfile).filter(
+    # Pre-populate ABSENT records for active students in this department/semester/section.
+    # When a subject is selected, ONLY include students enrolled in that subject.
+    student_query = db.query(StudentProfile).filter(
         StudentProfile.user.has(
             and_(User.department_id == current_user.department_id, User.is_active == True)
         ),
-        StudentProfile.current_semester == body.semester,
+        StudentProfile.current_semester == session_semester,
         StudentProfile.current_section == body.section,
         StudentProfile.status == StudentStatus.active,
-    ).all()
+    )
+    if selected_subject is not None:
+        student_query = student_query.join(
+            StudentSubject, StudentSubject.student_id == StudentProfile.id
+        ).filter(StudentSubject.subject_id == selected_subject.id)
+
+    students = student_query.all()
 
     for student in students:
         record = AttendanceRecord(
             session_id=session.id,
             student_id=student.id,
-            subject_id=None,  # No subject in Phase 7 (deferred to timetable phase)
+            subject_id=selected_subject.id if selected_subject else None,
             status=AttendanceStatus.absent,
             marking_method=MarkingMethod.manual,
             marked_at=now,
         )
         db.add(record)
 
-    _audit_log(db, current_user.id, "session_created", "ClassSession", session.id,
-               new_value=f"date={today}, sem={body.semester}, sec={body.section}")
+    _audit_log(
+        db,
+        current_user.id,
+        "session_created",
+        "ClassSession",
+        session.id,
+        new_value=f"date={today}, sem={session_semester}, sec={body.section}, subject_id={session.subject_id}",
+    )
     db.commit()
     db.refresh(session)
 
-    return AttendanceSessionResponse(
-        id=session.id,
-        teacher_id=session.teacher_id,
-        department_id=session.department_id,
-        semester=session.semester,
-        section=session.section,
-        date=session.date,
-        started_at=session.started_at,
-        submitted_at=session.submitted_at,
-        status=session.status.value,
-    )
+    return _build_session_response(session)
 
 
 @router.get("/sessions/today", response_model=List[AttendanceSessionResponse])
@@ -171,15 +218,7 @@ def get_today_sessions(
         ClassSession.date == today,
     ).order_by(ClassSession.started_at.desc(), ClassSession.id.desc()).all()
 
-    return [
-        AttendanceSessionResponse(
-            id=s.id, teacher_id=s.teacher_id, department_id=s.department_id,
-            semester=s.semester, section=s.section, date=s.date,
-            started_at=s.started_at, submitted_at=s.submitted_at,
-            status=s.status.value,
-        )
-        for s in sessions
-    ]
+    return [_build_session_response(s) for s in sessions]
 
 
 @router.get("/sessions/{session_id}", response_model=AttendanceSessionDetail)
@@ -198,7 +237,11 @@ def get_session(
 
     return AttendanceSessionDetail(
         id=session.id, teacher_id=session.teacher_id, department_id=session.department_id,
-        semester=session.semester, section=session.section, date=session.date,
+        semester=session.semester, section=session.section,
+        subject_id=session.subject_id,
+        subject_name=session.subject.name if session.subject else None,
+        subject_code=session.subject.code if session.subject else None,
+        date=session.date,
         started_at=session.started_at, submitted_at=session.submitted_at,
         status=session.status.value,
         records=[_build_record_response(r) for r in records],
@@ -351,12 +394,7 @@ def submit_session(
     db.commit()
     db.refresh(session)
 
-    return AttendanceSessionResponse(
-        id=session.id, teacher_id=session.teacher_id, department_id=session.department_id,
-        semester=session.semester, section=session.section, date=session.date,
-        started_at=session.started_at, submitted_at=session.submitted_at,
-        status=session.status.value,
-    )
+    return _build_session_response(session)
 
 
 @router.delete("/sessions/{session_id}")

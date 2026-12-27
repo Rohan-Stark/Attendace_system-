@@ -26,14 +26,17 @@ const HodDashboard = lazy(() => import('./pages/hod/HodDashboard').then((m) => (
 const TeacherList = lazy(() => import('./pages/hod/TeacherList').then((m) => ({ default: m.TeacherList })));
 const StudentList = lazy(() => import('./pages/hod/StudentList').then((m) => ({ default: m.StudentList })));
 const HodAnalytics = lazy(() => import('./pages/hod/HodAnalytics').then((m) => ({ default: m.HodAnalytics })));
+const SubjectManagement = lazy(() => import('./pages/hod/SubjectManagement').then((m) => ({ default: m.SubjectManagement })));
 
 const TeacherDashboard = lazy(() => import('./pages/teacher/TeacherDashboard').then((m) => ({ default: m.TeacherDashboard })));
 const AttendancePortal = lazy(() => import('./pages/teacher/AttendancePortal').then((m) => ({ default: m.AttendancePortal })));
 const AttendanceSession = lazy(() => import('./pages/teacher/AttendanceSession').then((m) => ({ default: m.AttendanceSession })));
 const TeacherAnalytics = lazy(() => import('./pages/teacher/TeacherAnalytics').then((m) => ({ default: m.TeacherAnalytics })));
+const TeacherSubjects = lazy(() => import('./pages/teacher/TeacherSubjects').then((m) => ({ default: m.TeacherSubjects })));
 
 const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard').then((m) => ({ default: m.StudentDashboard })));
 const StudentAttendance = lazy(() => import('./pages/student/StudentAttendance').then((m) => ({ default: m.StudentAttendance })));
+const StudentSubjects = lazy(() => import('./pages/student/StudentSubjects').then((m) => ({ default: m.StudentSubjects })));
 const FaceRegistration = lazy(() => import('./pages/student/FaceRegistration').then((m) => ({ default: m.FaceRegistration })));
 const FaceRecognitionTest = lazy(() => import('./pages/developer/FaceRecognitionTest').then((m) => ({ default: m.FaceRecognitionTest })));
 
@@ -77,6 +80,7 @@ function App() {
                   <Route path="/hod" element={<HodDashboard />} />
                   <Route path="/hod/teachers" element={<TeacherList />} />
                   <Route path="/hod/students" element={<StudentList />} />
+                  <Route path="/hod/subjects" element={<SubjectManagement />} />
                   <Route path="/hod/analytics" element={<HodAnalytics />} />
                 </Route>
               </Route>
@@ -85,6 +89,7 @@ function App() {
               <Route element={<ProtectedRoute allowedRoles={['teacher']} />}>
                 <Route element={<DashboardLayout />}>
                   <Route path="/teacher" element={<TeacherDashboard />} />
+                  <Route path="/teacher/subjects" element={<TeacherSubjects />} />
                   <Route path="/teacher/attendance" element={<AttendancePortal />} />
                   <Route path="/teacher/attendance/:sessionId" element={<AttendanceSession />} />
                   <Route path="/teacher/analytics" element={<TeacherAnalytics />} />
@@ -95,6 +100,7 @@ function App() {
               <Route element={<ProtectedRoute allowedRoles={['student']} />}>
                 <Route element={<DashboardLayout />}>
                   <Route path="/student" element={<StudentDashboard />} />
+                  <Route path="/student/subjects" element={<StudentSubjects />} />
                   <Route path="/student/attendance" element={<StudentAttendance />} />
                   <Route path="/student/face-registration" element={<FaceRegistration />} />
                 </Route>

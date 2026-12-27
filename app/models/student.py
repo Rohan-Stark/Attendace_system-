@@ -23,3 +23,4 @@ class StudentProfile(TimestampMixin, Base):
     attendance_records = relationship("AttendanceRecord", back_populates="student")
     transfers = relationship("StudentTransfer", back_populates="student", foreign_keys="[StudentTransfer.student_id]")
     disputes = relationship("AttendanceDispute", back_populates="student")
+    subject_enrollments = relationship("StudentSubject", back_populates="student", cascade="all, delete-orphan")

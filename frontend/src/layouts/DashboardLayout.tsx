@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import {
   Home,
   Building2,
+  BookOpen,
   Users,
   GraduationCap,
   ClipboardList,
@@ -70,17 +71,20 @@ export function DashboardLayout() {
           { name: 'Dashboard', href: '/hod', icon: <Home className="w-5 h-5" aria-hidden="true" /> },
           { name: 'Teachers', href: '/hod/teachers', icon: <Users className="w-5 h-5" aria-hidden="true" /> },
           { name: 'Students', href: '/hod/students', icon: <GraduationCap className="w-5 h-5" aria-hidden="true" /> },
+          { name: 'Subjects', href: '/hod/subjects', icon: <BookOpen className="w-5 h-5" aria-hidden="true" /> },
           { name: 'Analytics', href: '/hod/analytics', icon: <BarChart3 className="w-5 h-5" aria-hidden="true" /> },
         ];
       case 'teacher':
         return [
           { name: 'Dashboard', href: '/teacher', icon: <Home className="w-5 h-5" aria-hidden="true" /> },
+          { name: 'Subjects', href: '/teacher/subjects', icon: <BookOpen className="w-5 h-5" aria-hidden="true" /> },
           { name: 'Attendance', href: '/teacher/attendance', icon: <ClipboardList className="w-5 h-5" aria-hidden="true" /> },
           { name: 'Analytics', href: '/teacher/analytics', icon: <BarChart3 className="w-5 h-5" aria-hidden="true" /> },
         ];
       case 'student':
         return [
           { name: 'Dashboard', href: '/student', icon: <Home className="w-5 h-5" aria-hidden="true" /> },
+          { name: 'Subjects', href: '/student/subjects', icon: <BookOpen className="w-5 h-5" aria-hidden="true" /> },
           { name: 'My Attendance', href: '/student/attendance', icon: <CalendarDays className="w-5 h-5" aria-hidden="true" /> },
           { name: 'Face ID', href: '/student/face-registration', icon: <ScanFace className="w-5 h-5" aria-hidden="true" /> },
         ];

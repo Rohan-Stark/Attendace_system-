@@ -5,6 +5,7 @@ from .student import StudentProfile, StudentStatus
 from .teacher import TeacherProfile
 from .transfer import StudentTransfer
 from .subject import Subject
+from .subject_enrollment import StudentSubject, TeacherSubject
 from .timetable import Timetable
 from .session import ClassSession, SessionStatus
 from .attendance import AttendanceRecord, AttendanceStatus, MarkingMethod
@@ -25,6 +26,8 @@ __all__ = [
     "TeacherProfile",
     "StudentTransfer",
     "Subject",
+    "StudentSubject",
+    "TeacherSubject",
     "Timetable",
     "ClassSession",
     "SessionStatus",

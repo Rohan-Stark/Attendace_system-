@@ -175,11 +175,45 @@ export interface RecognitionTestResponse {
   faces: RecognizedFace[];
 }
 
+/* ── Subjects & Enrollment ── */
+
+export interface SubjectItem {
+  id: number;
+  name: string;
+  code: string;
+  semester: number;
+  department_id: number;
+  is_active: boolean;
+  enrolled_students_count: number;
+  assigned_teachers_count: number;
+}
+
+export interface SubjectCreate {
+  name: string;
+  code: string;
+  semester: number;
+}
+
+export interface SubjectSelectionItem {
+  id: number;
+  name: string;
+  code: string;
+  semester: number;
+  selected: boolean;
+  enrolled_students_count: number;
+}
+
+export interface StudentSubjectPoolResponse {
+  semester: number;
+  subjects: SubjectSelectionItem[];
+}
+
 /* ── Attendance Session ── */
 
 export interface AttendanceSessionCreate {
   semester: number;
   section: string;
+  subject_id?: number | null;
 }
 
 export interface AttendanceSession {
@@ -188,6 +222,9 @@ export interface AttendanceSession {
   department_id: number;
   semester: number;
   section: string;
+  subject_id?: number | null;
+  subject_name?: string | null;
+  subject_code?: string | null;
   date: string;
   started_at: string | null;
   submitted_at: string | null;

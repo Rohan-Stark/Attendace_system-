@@ -12,6 +12,7 @@ class AttendanceSessionCreate(BaseModel):
     """Teacher provides the class context to start a session."""
     semester: int = Field(..., ge=1, le=10)
     section: str = Field(..., max_length=10)
+    subject_id: Optional[int] = None
 
 
 class AttendanceSessionResponse(BaseModel):
@@ -20,6 +21,9 @@ class AttendanceSessionResponse(BaseModel):
     department_id: int
     semester: int
     section: str
+    subject_id: Optional[int] = None
+    subject_name: Optional[str] = None
+    subject_code: Optional[str] = None
     date: date
     started_at: Optional[datetime] = None
     submitted_at: Optional[datetime] = None

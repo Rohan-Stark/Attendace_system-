@@ -14,3 +14,5 @@ class Subject(TimestampMixin, Base):
 
     department = relationship("Department", back_populates="subjects")
     timetables = relationship("Timetable", back_populates="subject")
+    student_enrollments = relationship("StudentSubject", back_populates="subject", cascade="all, delete-orphan")
+    teacher_assignments = relationship("TeacherSubject", back_populates="subject", cascade="all, delete-orphan")

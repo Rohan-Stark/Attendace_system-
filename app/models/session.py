@@ -20,6 +20,7 @@ class ClassSession(TimestampMixin, Base):
 
     # Preserved for future timetable integration (nullable for Phase 7)
     timetable_id = Column(Integer, ForeignKey("timetables.id"), nullable=True, index=True)
+    subject_id = Column(Integer, ForeignKey("subjects.id", ondelete="SET NULL"), nullable=True, index=True)
 
     date = Column(Date, nullable=False, index=True)
     started_at = Column(DateTime(timezone=True), nullable=True)
@@ -30,4 +31,5 @@ class ClassSession(TimestampMixin, Base):
     teacher = relationship("User")
     department = relationship("Department")
     timetable = relationship("Timetable", back_populates="sessions")
+    subject = relationship("Subject")
     attendance_records = relationship("AttendanceRecord", back_populates="session")

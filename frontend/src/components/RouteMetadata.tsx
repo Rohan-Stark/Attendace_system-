@@ -99,6 +99,27 @@ const ROUTE_META: Array<{ match: RegExp; meta: MetaEntry }> = [
     },
   },
   {
+    match: /^\/hod\/subjects$/,
+    meta: {
+      title: 'Subjects — SmartAttend HOD',
+      description: 'Add and manage department subjects across semesters.',
+    },
+  },
+  {
+    match: /^\/teacher\/subjects$/,
+    meta: {
+      title: 'My Subjects — SmartAttend Teacher',
+      description: 'Select the subjects you teach for attendance tracking.',
+    },
+  },
+  {
+    match: /^\/student\/subjects$/,
+    meta: {
+      title: 'My Subjects — SmartAttend Student',
+      description: 'Select your enrolled subjects for the current semester.',
+    },
+  },
+  {
     match: /^\/hod\/analytics$/,
     meta: {
       title: 'Department Analytics — SmartAttend HOD',

@@ -225,7 +225,13 @@ export function AttendanceSession() {
               <h1 className="text-xl font-bold text-slate-900 dark:text-slate-50">
                 Semester {session.semester} — Section {session.section}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 transition-colors duration-200">{session.date}</p>
+              {session.subject_name && (
+                <p className="text-sm font-medium text-blue-700 dark:text-blue-400 mt-0.5">
+                  {session.subject_code ? `${session.subject_code} · ` : ''}
+                  {session.subject_name}
+                </p>
+              )}
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-data">{session.date}</p>
             </div>
             <div className="flex items-center gap-2">
               <Badge variant={isSubmitted ? 'success' : 'info'}>

@@ -7,12 +7,14 @@ import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { getTodaySessions, createSession, cancelSession } from '../../services/attendance.service';
-import type { AttendanceSession } from '../../types/api';
-import { ClipboardList, Plus, Clock, CheckCircle2, Trash2 } from 'lucide-react';
+import { getTeacherMySubjects } from '../../services/subject.service';
+import type { AttendanceSession, SubjectSelectionItem } from '../../types/api';
+import { ClipboardList, Plus, Clock, CheckCircle2, Trash2, BookOpen } from 'lucide-react';
 
 export function AttendancePortal() {
   const navigate = useNavigate();
   const [sessions, setSessions] = useState<AttendanceSession[]>([]);
+  const [mySubjects, setMySubjects] = useState<SubjectSelectionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
@@ -23,14 +25,23 @@ export function AttendancePortal() {
 
   // New session form state
   const [showForm, setShowForm] = useState(false);
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
   const [semester, setSemester] = useState(1);
   const [section, setSection] = useState('A');
 
-  const fetchSessions = async () => {
+  const fetchData = async () => {
     try {
       setLoading(true);
-      const data = await getTodaySessions();
-      setSessions(data);
+      const [sessionsData, subjectsData] = await Promise.all([
+        getTodaySessions(),
+        getTeacherMySubjects(),
+      ]);
+      setSessions(sessionsData);
+      setMySubjects(subjectsData);
+      if (subjectsData.length > 0 && !selectedSubjectId) {
+        setSelectedSubjectId(String(subjectsData[0].id));
+        setSemester(subjectsData[0].semester);
+      }
       setError('');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to load sessions';
@@ -41,14 +52,26 @@ export function AttendancePortal() {
   };
 
   useEffect(() => {
-    fetchSessions();
+    fetchData();
   }, []);
+
+  const handleSubjectChange = (value: string) => {
+    setSelectedSubjectId(value);
+    const subj = mySubjects.find((s) => String(s.id) === value);
+    if (subj) {
+      setSemester(subj.semester);
+    }
+  };
 
   const handleCreateSession = async () => {
     try {
       setCreating(true);
       setError('');
-      const newSession = await createSession({ semester, section });
+      const newSession = await createSession({
+        semester,
+        section,
+        subject_id: selectedSubjectId ? Number(selectedSubjectId) : undefined,
+      });
       setSessions((prev) => [newSession, ...prev]);
       setShowForm(false);
     } catch (err: any) {
@@ -105,11 +128,39 @@ export function AttendancePortal() {
           <CardHeader>
             <CardTitle>Start New Attendance Session</CardTitle>
             <CardDescription>
-              Select the class context for today&apos;s attendance. Multiple sessions per class are allowed.
+              Select the subject and class section. Only students enrolled in the selected subject will appear.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <CardContent className="space-y-4">
+            {mySubjects.length === 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+                <span>You haven&apos;t selected any teaching subjects yet.</span>
+                <Button variant="outline" size="sm" onClick={() => navigate('/teacher/subjects')}>
+                  <BookOpen className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                  Select Subjects
+                </Button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+              <div>
+                <label htmlFor="subject-select" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+                  Subject
+                </label>
+                <select
+                  id="subject-select"
+                  value={selectedSubjectId}
+                  onChange={(e) => handleSubjectChange(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white"
+                >
+                  <option value="">All Students (No Subject)</option>
+                  {mySubjects.map((subj) => (
+                    <option key={subj.id} value={subj.id}>
+                      {subj.code} — {subj.name} (Sem {subj.semester})
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label htmlFor="semester-select" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
                   Semester
@@ -118,7 +169,8 @@ export function AttendancePortal() {
                   id="semester-select"
                   value={semester}
                   onChange={(e) => setSemester(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white"
+                  disabled={!!selectedSubjectId}
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white disabled:opacity-60"
                 >
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                     <option key={s} value={s}>Semester {s}</option>
@@ -181,11 +233,17 @@ export function AttendancePortal() {
               onClick={() => navigate(`/teacher/attendance/${session.id}`)}
             >
               <CardContent className="p-5">
-                <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="min-w-0">
                     <p className="text-lg font-semibold text-slate-900 dark:text-white">
                       Sem {session.semester} — Sec {session.section}
                     </p>
+                    {session.subject_name && (
+                      <p className="text-sm text-blue-700 dark:text-blue-400 font-medium truncate mt-0.5">
+                        {session.subject_code ? `${session.subject_code} · ` : ''}
+                        {session.subject_name}
+                      </p>
+                    )}
                     <p className="text-xs text-slate-600 dark:text-slate-400 font-data mt-0.5">{session.date}</p>
                   </div>
                   <Badge variant={session.status === 'submitted' ? 'success' : 'info'}>
@@ -233,7 +291,7 @@ export function AttendancePortal() {
         title="Cancel Ongoing Class"
         message={
           cancelTarget
-            ? `Are you sure you want to cancel the ongoing session for Semester ${cancelTarget.semester} — Section ${cancelTarget.section}? Its draft attendance records will be discarded.`
+            ? `Are you sure you want to cancel the ongoing session for Semester ${cancelTarget.semester} — Section ${cancelTarget.section}${cancelTarget.subject_name ? ` (${cancelTarget.subject_name})` : ''}? Its draft attendance records will be discarded.`
             : ''
         }
         confirmLabel="Cancel Class"
