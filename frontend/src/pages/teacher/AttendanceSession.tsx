@@ -5,12 +5,14 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import {
   getSessionDetail,
   updateAttendanceRecord,
   submitSession,
+  cancelSession,
   recognizeFrame,
 } from '../../services/attendance.service';
 import type { AttendanceSessionDetail, AttendanceRecord } from '../../types/api';
@@ -24,6 +26,7 @@ import {
   UserX,
   ScanFace,
   Clock,
+  Trash2,
 } from 'lucide-react';
 
 export function AttendanceSession() {
@@ -34,6 +37,8 @@ export function AttendanceSession() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [canceling, setCanceling] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [togglingId, setTogglingId] = useState<number | null>(null);
 
   // Camera / recognition
@@ -113,15 +118,36 @@ export function AttendanceSession() {
     }
   };
 
+  const handleCancelSession = async () => {
+    if (!session) return;
+    try {
+      setCanceling(true);
+      setError('');
+      await cancelSession(session.id);
+      navigate('/teacher/attendance');
+    } catch (err: any) {
+      setError(err.detail || err.message || 'Failed to cancel session');
+    } finally {
+      setCanceling(false);
+      setShowCancelDialog(false);
+    }
+  };
+
+  // Attach active MediaStream once the <video> element inside the modal mounts
+  useEffect(() => {
+    if (showCamera && videoRef.current && streamRef.current) {
+      const video = videoRef.current;
+      video.srcObject = streamRef.current;
+      video.play().catch(() => {});
+    }
+  }, [showCamera]);
+
   const startCamera = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
       setShowCamera(true);
     } catch {
       setError('Could not access camera. Please allow camera permissions.');
@@ -241,9 +267,19 @@ export function AttendanceSession() {
               </Button>
             )}
             {!isSubmitted && (
-              <Button onClick={handleSubmitSession} isLoading={submitting}>
-                <Send className="w-4 h-4 mr-2" /> Submit Attendance
-              </Button>
+              <>
+                <Button onClick={handleSubmitSession} isLoading={submitting} disabled={canceling}>
+                  <Send className="w-4 h-4 mr-2" aria-hidden="true" /> Submit Attendance
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
+                  onClick={() => setShowCancelDialog(true)}
+                  disabled={submitting || canceling}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" /> Cancel Class
+                </Button>
+              </>
             )}
             {isSubmitted && (
               <p className="text-sm text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1 self-center transition-colors duration-200">
@@ -389,6 +425,17 @@ export function AttendanceSession() {
           </CardContent>
         </Card>
       )}
+      <ConfirmDialog
+        isOpen={showCancelDialog}
+        title="Cancel Ongoing Class"
+        message={`Are you sure you want to cancel Semester ${session.semester} — Section ${session.section}? All draft attendance records for this session will be discarded.`}
+        confirmLabel="Cancel Class"
+        cancelLabel="Keep Class"
+        isDestructive
+        isLoading={canceling}
+        onCancel={() => setShowCancelDialog(false)}
+        onConfirm={handleCancelSession}
+      />
     </div>
   );
 }

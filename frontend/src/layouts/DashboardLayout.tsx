@@ -24,7 +24,7 @@ interface NavItem {
 }
 
 export function DashboardLayout() {
-  const { user, logout } = useAuth();
+  const { user, photoUrl, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -141,14 +141,24 @@ export function DashboardLayout() {
       </nav>
       <div className="p-4 border-t border-slate-800 shrink-0">
         <div className="flex items-center gap-3">
-          <div
-            className="h-9 w-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-semibold text-sm text-slate-100 shrink-0"
-            aria-hidden="true"
-          >
-            {user?.email?.charAt(0).toUpperCase() || 'U'}
-          </div>
+          {photoUrl ? (
+            <img
+              src={photoUrl}
+              alt={user?.full_name || user?.email || 'User avatar'}
+              className="h-9 w-9 rounded-full object-cover border border-slate-700 shrink-0"
+            />
+          ) : (
+            <div
+              className="h-9 w-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-semibold text-sm text-slate-100 shrink-0"
+              aria-hidden="true"
+            >
+              {(user?.full_name || user?.email || 'U').charAt(0).toUpperCase()}
+            </div>
+          )}
           <div className="min-w-0">
-            <p className="text-sm font-medium text-white truncate">{user?.email}</p>
+            <p className="text-sm font-medium text-white truncate">
+              {user?.full_name || user?.email}
+            </p>
             <p className="text-xs text-slate-400 capitalize truncate">
               {user?.role.replace('_', ' ')}
             </p>

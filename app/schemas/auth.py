@@ -31,8 +31,9 @@ class ResetPasswordRequest(BaseModel):
 class UserMeResponse(BaseModel):
     id: int
     email: str
+    full_name: Optional[str] = None
+    has_photo: bool = False
     role: str
     department_id: Optional[int] = None
     is_active: bool
     must_change_password: bool
-    # Additional profile fields can be added here if needed

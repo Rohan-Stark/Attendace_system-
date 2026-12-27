@@ -11,6 +11,8 @@ export interface LoginResponse {
 export interface UserMe {
   id: number;
   email: string;
+  full_name?: string | null;
+  has_photo?: boolean;
   role: 'primary_admin' | 'hod' | 'teacher' | 'student';
   department_id: number | null;
   is_active: boolean;

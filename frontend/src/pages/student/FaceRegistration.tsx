@@ -34,6 +34,15 @@ export function FaceRegistration() {
     };
   }, [stopCamera]);
 
+  // Attach active MediaStream once the <video> element mounts
+  useEffect(() => {
+    if (isCameraActive && videoRef.current && streamRef.current) {
+      const video = videoRef.current;
+      video.srcObject = streamRef.current;
+      video.play().catch(() => {});
+    }
+  }, [isCameraActive]);
+
   const startCamera = async () => {
     try {
       setError('');
@@ -42,9 +51,6 @@ export function FaceRegistration() {
         audio: false,
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
       setIsCameraActive(true);
     } catch {
       setError('Could not access camera. Please allow camera permissions and try again.');

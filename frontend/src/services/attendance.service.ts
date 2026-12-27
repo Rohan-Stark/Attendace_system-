@@ -1,4 +1,4 @@
-import { get, post, patch } from '../lib/api-client';
+import { get, post, patch, del } from '../lib/api-client';
 import type {
   AttendanceSession,
   AttendanceSessionCreate,
@@ -43,6 +43,11 @@ export function updateAttendanceRecord(
 /** Submit the attendance session */
 export function submitSession(sessionId: number): Promise<AttendanceSession> {
   return post<AttendanceSession>(`/attendance/sessions/${sessionId}/submit`);
+}
+
+/** Cancel an ongoing (active) attendance session */
+export function cancelSession(sessionId: number): Promise<{ message: string }> {
+  return del<{ message: string }>(`/attendance/sessions/${sessionId}`);
 }
 
 /** Student: view own attendance history */

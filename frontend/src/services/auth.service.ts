@@ -1,4 +1,4 @@
-import { get, post } from '../lib/api-client';
+import { API_BASE, del, get, getToken, post } from '../lib/api-client';
 import type { LoginResponse, UserMe } from '../types/api';
 
 export function login(login_id: string, password: string): Promise<LoginResponse> {
@@ -23,4 +23,26 @@ export function resetPassword(token: string, new_password: string): Promise<{ me
 
 export function logout(): Promise<{ message: string }> {
   return post<{ message: string }>('/auth/logout');
+}
+
+export function uploadMyPhoto(file: Blob, filename = 'avatar.jpg'): Promise<{ message: string; has_photo: boolean }> {
+  const formData = new FormData();
+  formData.append('photo', file, filename);
+  return post<{ message: string; has_photo: boolean }>('/auth/me/photo', formData);
+}
+
+export function deleteMyPhoto(): Promise<{ message: string; has_photo: boolean }> {
+  return del<{ message: string; has_photo: boolean }>('/auth/me/photo');
+}
+
+export async function getMyPhotoBlob(): Promise<Blob | null> {
+  const token = getToken();
+  if (!token) return null;
+  const response = await fetch(`${API_BASE}/auth/me/photo`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  if (!response.ok) return null;
+  return response.blob();
 }

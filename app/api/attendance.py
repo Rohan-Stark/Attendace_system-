@@ -108,19 +108,6 @@ def create_session(
     today = get_current_date()
     now = get_current_datetime()
 
-    # Prevent duplicate session for same teacher + semester + section + date
-    existing = db.query(ClassSession).filter(
-        ClassSession.teacher_id == current_user.id,
-        ClassSession.semester == body.semester,
-        ClassSession.section == body.section,
-        ClassSession.date == today,
-    ).first()
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An attendance session for this class context already exists today"
-        )
-
     session = ClassSession(
         teacher_id=current_user.id,
         department_id=current_user.department_id,
@@ -182,7 +169,7 @@ def get_today_sessions(
     sessions = db.query(ClassSession).filter(
         ClassSession.teacher_id == current_user.id,
         ClassSession.date == today,
-    ).all()
+    ).order_by(ClassSession.started_at.desc(), ClassSession.id.desc()).all()
 
     return [
         AttendanceSessionResponse(
@@ -370,6 +357,41 @@ def submit_session(
         started_at=session.started_at, submitted_at=session.submitted_at,
         status=session.status.value,
     )
+
+
+@router.delete("/sessions/{session_id}")
+def cancel_session(
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("teacher")),
+):
+    """Cancel and remove an ongoing (active) attendance session owned by this teacher."""
+    session = _get_session_or_404(session_id, db)
+    _verify_session_ownership(session, current_user)
+    _verify_modifiable(session)
+
+    if session.status != SessionStatus.active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only ongoing (active) sessions can be canceled."
+        )
+
+    db.query(AttendanceRecord).filter(
+        AttendanceRecord.session_id == session.id
+    ).delete(synchronize_session=False)
+
+    _audit_log(
+        db,
+        current_user.id,
+        "session_canceled",
+        "ClassSession",
+        session.id,
+        old_value=f"date={session.date}, sem={session.semester}, sec={session.section}, status={session.status.value}",
+    )
+    db.delete(session)
+    db.commit()
+
+    return {"message": "Attendance session canceled successfully."}
 
 
 # ══════════════════════════════════════════════════

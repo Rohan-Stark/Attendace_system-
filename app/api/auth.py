@@ -1,5 +1,8 @@
+import os
+from pathlib import Path
 from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -128,16 +131,99 @@ def reset_password(request: ResetPasswordRequest, db: Session = Depends(get_db))
     
     return {"message": "Password reset successfully"}
 
+AVATAR_DIR = Path("uploads/avatars")
+AVATAR_MAX_BYTES = 5 * 1024 * 1024  # 5 MB
+AVATAR_ALLOWED_MIMES = {"image/jpeg", "image/png"}
+
+
+def _get_avatar_path(user_id: int) -> Path:
+    return AVATAR_DIR / f"user_{user_id}.jpg"
+
+
+def _resolve_full_name(user: User) -> str | None:
+    if user.full_name:
+        return user.full_name
+    if user.teacher_profile and user.teacher_profile.name:
+        return user.teacher_profile.name
+    if user.student_profile and user.student_profile.name:
+        return user.student_profile.name
+    return None
+
+
 @router.get("/me", response_model=UserMeResponse)
 def get_me(current_user: User = Depends(get_current_user)):
+    avatar_path = _get_avatar_path(current_user.id)
     return UserMeResponse(
         id=current_user.id,
         email=current_user.email,
+        full_name=_resolve_full_name(current_user),
+        has_photo=avatar_path.is_file(),
         role=current_user.role.value,
         department_id=current_user.department_id,
         is_active=current_user.is_active,
         must_change_password=current_user.must_change_password
     )
+
+
+@router.post("/me/photo")
+async def upload_my_photo(
+    photo: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    if photo.content_type not in AVATAR_ALLOWED_MIMES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Only JPEG or PNG images are allowed.",
+        )
+
+    raw_bytes = await photo.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Empty file uploaded.")
+    if len(raw_bytes) > AVATAR_MAX_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Image must be 5MB or smaller.")
+
+    import numpy as np
+    import cv2
+
+    nparr = np.frombuffer(raw_bytes, np.uint8)
+    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    if img is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid or corrupted image file.")
+
+    # Resize large uploads down for fast loading while preserving aspect ratio
+    h, w = img.shape[:2]
+    max_dim = 640
+    if max(h, w) > max_dim:
+        scale = max_dim / max(h, w)
+        img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+
+    ok, encoded = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+    if not ok:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to process image.")
+
+    AVATAR_DIR.mkdir(parents=True, exist_ok=True)
+    _get_avatar_path(current_user.id).write_bytes(encoded.tobytes())
+    return {"message": "Profile photo updated successfully.", "has_photo": True}
+
+
+@router.get("/me/photo")
+def get_my_photo(current_user: User = Depends(get_current_user)):
+    avatar_path = _get_avatar_path(current_user.id)
+    if not avatar_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No profile photo found.")
+    return FileResponse(
+        avatar_path,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.delete("/me/photo")
+def delete_my_photo(current_user: User = Depends(get_current_user)):
+    avatar_path = _get_avatar_path(current_user.id)
+    if avatar_path.is_file():
+        avatar_path.unlink()
+    return {"message": "Profile photo removed.", "has_photo": False}
 
 @router.post("/logout")
 def logout():
