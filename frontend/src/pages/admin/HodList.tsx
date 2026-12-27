@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { getHods, getDepartments, deactivateHod } from '../../services/admin.service';
+import { getHods, getDepartments, deactivateHod, activateHod } from '../../services/admin.service';
 import type { HODResponse, Department } from '../../types/api';
-import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { HodForm } from './HodForm';
 
 export function HodList() {
@@ -18,6 +19,11 @@ export function HodList() {
   
   const [deactivateDialog, setDeactivateDialog] = useState<{ isOpen: boolean; id: number | null }>({ isOpen: false, id: null });
   const [isDeactivating, setIsDeactivating] = useState(false);
+
+  const [activateDialog, setActivateDialog] = useState<{ isOpen: boolean; id: number | null }>({ isOpen: false, id: null });
+  const [isActivating, setIsActivating] = useState(false);
+
+  const [actionError, setActionError] = useState('');
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -54,15 +60,31 @@ export function HodList() {
 
   const handleDeactivateConfirm = async () => {
     if (!deactivateDialog.id) return;
+    setActionError('');
     setIsDeactivating(true);
     try {
       await deactivateHod(deactivateDialog.id);
       fetchData();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setActionError(err.detail || 'Failed to deactivate HOD.');
     } finally {
       setIsDeactivating(false);
       setDeactivateDialog({ isOpen: false, id: null });
+    }
+  };
+
+  const handleActivateConfirm = async () => {
+    if (!activateDialog.id) return;
+    setActionError('');
+    setIsActivating(true);
+    try {
+      await activateHod(activateDialog.id);
+      fetchData();
+    } catch (err: any) {
+      setActionError(err.detail || 'Failed to reactivate HOD.');
+    } finally {
+      setIsActivating(false);
+      setActivateDialog({ isOpen: false, id: null });
     }
   };
 
@@ -71,14 +93,16 @@ export function HodList() {
     return dept ? dept.name : `ID: ${deptId}`;
   };
 
-  if (isLoading) return <LoadingSpinner />;
+  if (isLoading) return <TableSkeleton rows={3} cols={5} />;
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white transition-colors duration-200">Heads of Department</h1>
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Heads of Department</h1>
         <Button onClick={handleCreate}>Add HOD</Button>
       </div>
+
+      <div className="mb-4"><ErrorMessage message={actionError} /></div>
 
       <Table>
         <Thead>
@@ -102,7 +126,7 @@ export function HodList() {
                   <Button variant="ghost" size="sm" onClick={() => handleEdit(hod)}>
                     Edit
                   </Button>
-                  {hod.is_active && (
+                  {hod.is_active ? (
                     <Button 
                       variant="ghost" 
                       size="sm" 
@@ -110,6 +134,15 @@ export function HodList() {
                       onClick={() => setDeactivateDialog({ isOpen: true, id: hod.id })}
                     >
                       Deactivate
+                    </Button>
+                  ) : (
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+                      onClick={() => setActivateDialog({ isOpen: true, id: hod.id })}
+                    >
+                      Reactivate
                     </Button>
                   )}
                 </div>
@@ -134,12 +167,22 @@ export function HodList() {
       <ConfirmDialog
         isOpen={deactivateDialog.isOpen}
         title="Deactivate HOD"
-        message="Are you sure you want to deactivate this HOD? They will no longer be able to log in. This action can only be undone via direct database access."
+        message="Are you sure you want to deactivate this HOD? They will no longer be able to log in until reactivated."
         confirmLabel="Deactivate"
         isDestructive
         isLoading={isDeactivating}
         onCancel={() => setDeactivateDialog({ isOpen: false, id: null })}
         onConfirm={handleDeactivateConfirm}
+      />
+
+      <ConfirmDialog
+        isOpen={activateDialog.isOpen}
+        title="Reactivate HOD"
+        message="Are you sure you want to reactivate this HOD? They will be able to log in again."
+        confirmLabel="Reactivate"
+        isLoading={isActivating}
+        onCancel={() => setActivateDialog({ isOpen: false, id: null })}
+        onConfirm={handleActivateConfirm}
       />
     </div>
   );

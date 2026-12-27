@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CheckCircle2 } from 'lucide-react';
 import { forgotPassword } from '../services/auth.service';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -17,7 +18,7 @@ export function ForgotPasswordPage() {
     setIsLoading(true);
 
     try {
-      await forgotPassword(loginId);
+      await forgotPassword(loginId.trim());
       setSuccess(true);
     } catch (err: any) {
       setError(err.detail || 'Failed to process request.');
@@ -29,16 +30,19 @@ export function ForgotPasswordPage() {
   if (success) {
     return (
       <div className="text-center">
-        <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
-          <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-          </svg>
+        <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 mb-4">
+          <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2 transition-colors duration-200">Request Received</h2>
-        <p className="text-slate-600 dark:text-slate-400 mb-6 transition-colors duration-200">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+          Request Received
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
           If the account exists, password reset instructions have been initiated.
         </p>
-        <Link to="/login" className="text-blue-600 dark:text-blue-400 font-medium hover:text-blue-500 dark:hover:text-blue-300 transition-colors duration-200">
+        <Link
+          to="/login"
+          className="text-sm text-blue-600 dark:text-blue-400 font-medium hover:text-blue-700 dark:hover:text-blue-300 whitespace-nowrap rounded"
+        >
           Return to login
         </Link>
       </div>
@@ -47,28 +51,34 @@ export function ForgotPasswordPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2 text-center transition-colors duration-200">Reset your password</h2>
-      <p className="text-slate-600 dark:text-slate-400 mb-6 text-center text-sm transition-colors duration-200">
-        Enter your login ID and we'll process your request.
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2 text-center">
+        Reset your password
+      </h1>
+      <p className="text-slate-600 dark:text-slate-400 mb-6 text-center text-sm">
+        Enter your login ID and we&apos;ll process your request.
       </p>
-      
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage message={error} />
-        
+
         <Input
           label="Login ID (Email or USN)"
           type="text"
           value={loginId}
           onChange={(e) => setLoginId(e.target.value)}
           required
+          autoComplete="username"
         />
-        
+
         <Button type="submit" className="w-full" isLoading={isLoading}>
           Reset Password
         </Button>
-        
-        <div className="text-center mt-4">
-          <Link to="/login" className="text-sm font-medium text-slate-600 hover:text-slate-900">
+
+        <div className="text-center pt-1">
+          <Link
+            to="/login"
+            className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white whitespace-nowrap rounded"
+          >
             Back to login
           </Link>
         </div>

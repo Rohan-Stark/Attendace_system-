@@ -3,7 +3,7 @@ import { Button } from '../../components/ui/Button';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table';
 import { getDepartments } from '../../services/admin.service';
 import type { Department } from '../../types/api';
-import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { DepartmentForm } from './DepartmentForm';
 
 export function DepartmentList() {
@@ -44,12 +44,12 @@ export function DepartmentList() {
     if (didChange) fetchDepartments();
   };
 
-  if (isLoading) return <LoadingSpinner />;
+  if (isLoading) return <TableSkeleton rows={3} cols={4} />;
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white transition-colors duration-200">Departments</h1>
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Departments</h1>
         <Button onClick={handleCreate}>Add Department</Button>
       </div>
 
@@ -65,9 +65,9 @@ export function DepartmentList() {
         <Tbody>
           {departments.map((dept) => (
             <Tr key={dept.id}>
-              <Td>{dept.id}</Td>
-              <Td className="font-medium">{dept.name}</Td>
-              <Td>{dept.code}</Td>
+              <Td className="font-data">{dept.id}</Td>
+              <Td className="font-medium text-slate-900 dark:text-white">{dept.name}</Td>
+              <Td className="font-data">{dept.code}</Td>
               <Td>
                 <Button variant="ghost" size="sm" onClick={() => handleEdit(dept)}>
                   Edit

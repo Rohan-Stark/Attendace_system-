@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/Card';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table';
-import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Button } from '../../components/ui/Button';
 import { analyticsService } from '../../services/analytics.service';
 import { reportService } from '../../services/report.service';
 import type { HodAnalyticsResponse } from '../../types/api';
-import { BarChart3, Building, CheckCircle2, XCircle, CalendarDays, Filter, Download, FileText, Printer } from 'lucide-react';
+import { BarChart3, Building2, CheckCircle2, XCircle, CalendarDays, Filter, Download, FileText, Printer } from 'lucide-react';
 
 export function HodAnalytics() {
   const [analytics, setAnalytics] = useState<HodAnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [isExporting, setIsExporting] = useState(false);
-  
+
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
@@ -22,7 +22,7 @@ export function HodAnalytics() {
     setLoading(true);
     try {
       const data = await analyticsService.getHodAnalytics(
-        fromDate || undefined, 
+        fromDate || undefined,
         toDate || undefined
       );
       setAnalytics(data);
@@ -48,8 +48,8 @@ export function HodAnalytics() {
     setIsExporting(true);
     try {
       await reportService.downloadHodCsv(fromDate || undefined, toDate || undefined);
-    } catch (err: any) {
-      setError(err.message || 'Failed to export CSV');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to export CSV');
     } finally {
       setIsExporting(false);
     }
@@ -59,119 +59,139 @@ export function HodAnalytics() {
     setIsExporting(true);
     try {
       await reportService.downloadHodPdf(fromDate || undefined, toDate || undefined);
-    } catch (err: any) {
-      setError(err.message || 'Failed to export PDF');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to export PDF');
     } finally {
       setIsExporting(false);
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
+  if (loading && !analytics) return <PageSkeleton />;
+
+  const lowAttendanceStudents = analytics
+    ? analytics.student_stats.filter((s) => s.attendance_percentage < 75 && s.total_classes > 0).slice(0, 10)
+    : [];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2 transition-colors duration-200">
-            <Building className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
-            Department Analytics
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Building2 className="w-7 h-7 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+            <span>Department Analytics</span>
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1 transition-colors duration-200">Attendance statistics for your department</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Attendance statistics for your department
+          </p>
         </div>
-        
-        <div className="flex flex-col items-end gap-3 hide-on-print">
-          <form onSubmit={handleFilter} className="flex items-end gap-2 bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors duration-200">From Date</label>
-              <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)}
-                className="h-9 text-sm px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-200" />
+
+        <div className="w-full xl:w-auto flex flex-col sm:flex-row sm:items-end gap-3 hide-on-print">
+          <form
+            onSubmit={handleFilter}
+            className="flex flex-wrap items-end gap-2 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-surface-card"
+          >
+            <div className="flex-1 sm:flex-none min-w-[130px]">
+              <label htmlFor="hod-from-date" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                From Date
+              </label>
+              <input
+                id="hod-from-date"
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="w-full h-9 text-sm font-data px-3 py-1.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white rounded-lg"
+              />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors duration-200">To Date</label>
-              <input type="date" value={toDate} onChange={e => setToDate(e.target.value)}
-                className="h-9 text-sm px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-200" />
+            <div className="flex-1 sm:flex-none min-w-[130px]">
+              <label htmlFor="hod-to-date" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                To Date
+              </label>
+              <input
+                id="hod-to-date"
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="w-full h-9 text-sm font-data px-3 py-1.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white rounded-lg"
+              />
             </div>
-            <Button type="submit" size="sm" className="h-9 flex items-center gap-2">
-              <Filter className="w-4 h-4" /> Filter
+            <Button type="submit" size="sm" className="h-9" isLoading={loading}>
+              <Filter className="w-4 h-4 mr-1.5" aria-hidden="true" /> Filter
             </Button>
           </form>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={isExporting || loading || !analytics} className="bg-white dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700 transition-colors duration-200">
-              <FileText className="w-4 h-4 mr-2" /> CSV
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={isExporting || loading || !analytics}>
+              <FileText className="w-4 h-4 mr-1.5" aria-hidden="true" /> CSV
             </Button>
-            <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={isExporting || loading || !analytics} className="bg-white dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700 transition-colors duration-200">
-              <Download className="w-4 h-4 mr-2" /> PDF
+            <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={isExporting || loading || !analytics}>
+              <Download className="w-4 h-4 mr-1.5" aria-hidden="true" /> PDF
             </Button>
-            <Button variant="secondary" size="sm" onClick={handlePrint} disabled={loading || !analytics}>
-              <Printer className="w-4 h-4 mr-2" /> Print
+            <Button variant="secondary" size="sm" onClick={() => window.print()} disabled={loading || !analytics}>
+              <Printer className="w-4 h-4 mr-1.5" aria-hidden="true" /> Print
             </Button>
           </div>
         </div>
       </div>
 
-      {error && <ErrorMessage message={error} />}
+      <ErrorMessage message={error} />
 
-      {loading ? (
-        <LoadingSpinner text="Loading department analytics..." />
-      ) : analytics ? (
+      {analytics && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card>
-              <CardContent className="p-5 flex flex-col justify-center h-full">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg transition-colors duration-200"><CalendarDays className="w-5 h-5 text-blue-600 dark:text-blue-400" /></div>
-                  <div>
-                    <p className="text-2xl font-bold text-slate-900 dark:text-white transition-colors duration-200">{analytics.total_sessions}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium transition-colors duration-200">Department Sessions</p>
-                  </div>
+              <CardContent className="p-5 flex items-center gap-3.5">
+                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/60 rounded-lg shrink-0">
+                  <CalendarDays className="w-5 h-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white font-data">{analytics.total_sessions}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Department Sessions</p>
                 </div>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-5 flex flex-col justify-center h-full">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg transition-colors duration-200"><CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" /></div>
-                  <div>
-                    <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 transition-colors duration-200">{analytics.present_count}</p>
-                    <p className="text-xs text-emerald-600 dark:text-emerald-500 font-medium transition-colors duration-200">Total Present</p>
-                  </div>
+              <CardContent className="p-5 flex items-center gap-3.5">
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 rounded-lg shrink-0">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 font-data">{analytics.present_count}</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Total Present</p>
                 </div>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-5 flex flex-col justify-center h-full">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-rose-100 dark:bg-rose-900/30 rounded-lg transition-colors duration-200"><XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400" /></div>
-                  <div>
-                    <p className="text-2xl font-bold text-rose-700 dark:text-rose-400 transition-colors duration-200">{analytics.absent_count}</p>
-                    <p className="text-xs text-rose-600 dark:text-rose-500 font-medium transition-colors duration-200">Total Absent</p>
-                  </div>
+              <CardContent className="p-5 flex items-center gap-3.5">
+                <div className="p-2.5 bg-red-50 dark:bg-red-950/60 rounded-lg shrink-0">
+                  <XCircle className="w-5 h-5 text-red-600 dark:text-red-400" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-red-700 dark:text-red-400 font-data">{analytics.absent_count}</p>
+                  <p className="text-xs text-red-700 dark:text-red-400 font-medium">Total Absent</p>
                 </div>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-5 flex flex-col justify-center h-full">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg transition-colors duration-200"><BarChart3 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" /></div>
-                  <div>
-                    <p className="text-2xl font-bold text-indigo-700 dark:text-indigo-400 transition-colors duration-200">{analytics.attendance_percentage}%</p>
-                    <p className="text-xs text-indigo-600 dark:text-indigo-500 font-medium transition-colors duration-200">Department Rate</p>
-                  </div>
+              <CardContent className="p-5 flex items-center gap-3.5">
+                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/60 rounded-lg shrink-0">
+                  <BarChart3 className="w-5 h-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-blue-700 dark:text-blue-400 font-data">{analytics.attendance_percentage}%</p>
+                  <p className="text-xs text-blue-700 dark:text-blue-400 font-medium">Department Rate</p>
                 </div>
               </CardContent>
             </Card>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
+            <Card className="overflow-hidden">
               <CardHeader>
                 <CardTitle>Section Averages</CardTitle>
                 <CardDescription>Average attendance by semester and section</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <Table className="border-0 rounded-none shadow-none">
                   <Thead>
                     <Tr>
                       <Th>Semester</Th>
@@ -182,33 +202,37 @@ export function HodAnalytics() {
                   </Thead>
                   <Tbody>
                     {analytics.section_stats.length > 0 ? (
-                      analytics.section_stats.map((sec, i) => (
-                        <Tr key={i}>
-                          <Td>Sem {sec.semester}</Td>
+                      analytics.section_stats.map((sec) => (
+                        <Tr key={`${sec.semester}-${sec.section}`}>
+                          <Td className="font-data">Sem {sec.semester}</Td>
                           <Td>Sec {sec.section}</Td>
-                          <Td>{sec.total_classes}</Td>
+                          <Td className="font-data">{sec.total_classes}</Td>
                           <Td>
-                            <span className={`font-semibold transition-colors duration-200 ${sec.attendance_percentage < 75 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-300'}`}>
+                            <span className={`font-data font-semibold ${sec.attendance_percentage < 75 ? 'text-red-700 dark:text-red-400' : 'text-slate-900 dark:text-slate-100'}`}>
                               {sec.attendance_percentage}%
                             </span>
                           </Td>
                         </Tr>
                       ))
                     ) : (
-                      <Tr><Td colSpan={4} className="text-center py-4 text-slate-500 dark:text-slate-400 transition-colors duration-200">No section data</Td></Tr>
+                      <Tr>
+                        <Td colSpan={4} className="text-center py-6 text-slate-600 dark:text-slate-400">
+                          No section data available.
+                        </Td>
+                      </Tr>
                     )}
                   </Tbody>
                 </Table>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="overflow-hidden">
               <CardHeader>
                 <CardTitle>Students Below 75%</CardTitle>
                 <CardDescription>Students requiring attendance review</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <Table className="border-0 rounded-none shadow-none">
                   <Thead>
                     <Tr>
                       <Th>USN</Th>
@@ -217,18 +241,20 @@ export function HodAnalytics() {
                     </Tr>
                   </Thead>
                   <Tbody>
-                    {analytics.student_stats
-                      .filter(s => s.attendance_percentage < 75 && s.total_classes > 0)
-                      .slice(0, 10)
-                      .map((student) => (
+                    {lowAttendanceStudents.length > 0 ? (
+                      lowAttendanceStudents.map((student) => (
                         <Tr key={student.student_id}>
-                          <Td><span className="font-medium text-xs text-slate-900 dark:text-slate-300 transition-colors duration-200">{student.usn}</span></Td>
-                          <Td><span className="text-slate-900 dark:text-slate-300 transition-colors duration-200">{student.name}</span></Td>
-                          <Td><span className="text-rose-600 dark:text-rose-400 font-bold transition-colors duration-200">{student.attendance_percentage}%</span></Td>
+                          <Td className="font-data text-xs font-medium text-slate-900 dark:text-slate-200">{student.usn}</Td>
+                          <Td>{student.name}</Td>
+                          <Td className="font-data text-red-700 dark:text-red-400 font-bold">{student.attendance_percentage}%</Td>
                         </Tr>
-                      ))}
-                    {analytics.student_stats.filter(s => s.attendance_percentage < 75 && s.total_classes > 0).length === 0 && (
-                      <Tr><Td colSpan={3} className="text-center py-4 text-emerald-600 dark:text-emerald-400 font-medium transition-colors duration-200">All students above 75%</Td></Tr>
+                      ))
+                    ) : (
+                      <Tr>
+                        <Td colSpan={3} className="text-center py-6 text-emerald-700 dark:text-emerald-400 font-medium">
+                          All students are at or above 75%.
+                        </Td>
+                      </Tr>
                     )}
                   </Tbody>
                 </Table>
@@ -236,7 +262,7 @@ export function HodAnalytics() {
             </Card>
           </div>
         </>
-      ) : null}
+      )}
     </div>
   );
 }

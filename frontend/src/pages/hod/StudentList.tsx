@@ -4,7 +4,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { getStudents, removeStudent } from '../../services/hod.service';
 import type { StudentResponse } from '../../types/api';
-import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { StudentForm } from './StudentForm';
 import { StudentTransferDialog } from './StudentTransferDialog';
@@ -101,9 +101,10 @@ export function StudentList() {
           className="w-full sm:w-48"
         />
         <div className="flex flex-col space-y-1.5 w-full sm:w-32">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors duration-200">Semester</label>
+          <label htmlFor="student-semester-filter" className="text-sm font-medium text-slate-700 dark:text-slate-200">Semester</label>
           <select
-            className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white transition-colors duration-200"
+            id="student-semester-filter"
+            className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white"
             value={semester}
             onChange={(e) => setSemester(e.target.value)}
           >
@@ -124,7 +125,7 @@ export function StudentList() {
       </div>
 
       {isLoading ? (
-        <LoadingSpinner />
+        <TableSkeleton rows={4} cols={5} />
       ) : (
         <Table>
           <Thead>

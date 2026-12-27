@@ -25,7 +25,7 @@ export function StudentDashboard() {
           <CardTitle>Biometric Registration</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-100 dark:border-slate-800 transition-colors duration-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-950/60 rounded-lg border border-slate-200 dark:border-slate-800">
             <div className="flex items-center space-x-3">
               {faceRegistered === true ? (
                 <>

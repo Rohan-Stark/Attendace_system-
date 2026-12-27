@@ -157,9 +157,10 @@ export function StudentForm({ isOpen, onClose, student }: StudentFormProps) {
         
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col space-y-1.5">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors duration-200">Semester</label>
+            <label htmlFor="student-form-semester" className="text-sm font-medium text-slate-700 dark:text-slate-200">Semester</label>
             <select
-              className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white transition-colors duration-200"
+              id="student-form-semester"
+              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white"
               value={semester}
               onChange={(e) => setSemester(e.target.value)}
               required

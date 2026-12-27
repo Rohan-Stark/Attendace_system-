@@ -43,3 +43,7 @@ export function updateHod(id: number, data: HODUpdate): Promise<HODResponse> {
 export function deactivateHod(id: number): Promise<{ message: string }> {
   return post<{ message: string }>(`/admin/hods/${id}/deactivate`);
 }
+
+export function activateHod(id: number): Promise<{ message: string }> {
+  return post<{ message: string }>(`/admin/hods/${id}/activate`);
+}

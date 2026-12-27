@@ -124,7 +124,8 @@ async def _process_and_save_registration(
         except HTTPException as e:
             raise e
         except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Failed to read image data: {e}")
+            logger.error("Failed to read uploaded frame data: %s", e, exc_info=True)
+            raise HTTPException(status_code=400, detail="Failed to read uploaded image data.")
 
     try:
         # Generate the stable embedding from frames
@@ -187,8 +188,13 @@ async def test_recognition(
     except FaceRecognitionError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
-    # Load all active embeddings. For 80 students, loading into memory is fast.
-    active_embeddings = db.query(FaceEmbedding).filter(FaceEmbedding.is_active == True).all()
+    # Load active embeddings, strictly isolated by department for non-admin roles
+    emb_query = db.query(FaceEmbedding).filter(FaceEmbedding.is_active == True)
+    if current_user.role.value != "primary_admin":
+        emb_query = emb_query.join(
+            StudentProfile, FaceEmbedding.student_id == StudentProfile.id
+        ).filter(StudentProfile.department_id == current_user.department_id)
+    active_embeddings = emb_query.all()
     
     # Pre-fetch student profiles for fast lookup
     student_dict = {}

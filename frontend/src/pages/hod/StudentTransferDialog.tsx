@@ -37,7 +37,7 @@ export function StudentTransferDialog({ isOpen, onClose, student }: StudentTrans
           const depts = await getDepartments();
           // Filter out current department
           setDepartments(depts.filter(d => d.id !== student.department_id));
-        } catch (err: any) {
+        } catch {
           setError('Failed to load departments.');
         } finally {
           setIsFetchingDepts(false);
@@ -84,9 +84,10 @@ export function StudentTransferDialog({ isOpen, onClose, student }: StudentTrans
         <ErrorMessage message={error} />
         
         <div className="flex flex-col space-y-1.5">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors duration-200">Target Department</label>
+          <label htmlFor="transfer-department" className="text-sm font-medium text-slate-700 dark:text-slate-200">Target Department</label>
           <select
-            className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white disabled:bg-slate-100 disabled:dark:bg-slate-800 transition-colors duration-200"
+            id="transfer-department"
+            className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white disabled:bg-slate-100 disabled:dark:bg-slate-800"
             value={targetDepartmentId}
             onChange={(e) => setTargetDepartmentId(e.target.value)}
             required
@@ -103,9 +104,10 @@ export function StudentTransferDialog({ isOpen, onClose, student }: StudentTrans
         
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col space-y-1.5">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors duration-200">Target Semester</label>
+            <label htmlFor="transfer-semester" className="text-sm font-medium text-slate-700 dark:text-slate-200">Target Semester</label>
             <select
-              className="px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white transition-colors duration-200"
+              id="transfer-semester"
+              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950/70 text-slate-900 dark:text-white"
               value={targetSemester}
               onChange={(e) => setTargetSemester(e.target.value)}
               required

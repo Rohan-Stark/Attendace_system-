@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { Card, CardContent, CardHeader } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table';
@@ -196,9 +196,9 @@ export function AttendanceSession() {
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <CardTitle>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-slate-50">
                 Semester {session.semester} — Section {session.section}
-              </CardTitle>
+              </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 transition-colors duration-200">{session.date}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -214,18 +214,18 @@ export function AttendanceSession() {
         </CardHeader>
         <CardContent>
           {/* Stats Row */}
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="text-center p-3 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-100 dark:border-slate-800 transition-colors duration-200">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white transition-colors duration-200">{totalCount}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium transition-colors duration-200">Total Students</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div className="text-center p-3 bg-slate-50 dark:bg-slate-950/60 rounded-lg border border-slate-200 dark:border-slate-800">
+              <p className="text-2xl font-bold text-slate-900 dark:text-white font-data">{totalCount}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Total Students</p>
             </div>
-            <div className="text-center p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-100 dark:border-emerald-800 transition-colors duration-200">
-              <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 transition-colors duration-200">{presentCount}</p>
-              <p className="text-xs text-emerald-600 dark:text-emerald-500 font-medium transition-colors duration-200">Present</p>
+            <div className="text-center p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg border border-emerald-200 dark:border-emerald-800">
+              <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 font-data">{presentCount}</p>
+              <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Present</p>
             </div>
-            <div className="text-center p-3 bg-rose-50 dark:bg-rose-900/20 rounded-lg border border-rose-100 dark:border-rose-800 transition-colors duration-200">
-              <p className="text-2xl font-bold text-rose-700 dark:text-rose-400 transition-colors duration-200">{absentCount}</p>
-              <p className="text-xs text-rose-600 dark:text-rose-500 font-medium transition-colors duration-200">Absent</p>
+            <div className="text-center p-3 bg-red-50 dark:bg-red-950/40 rounded-lg border border-red-200 dark:border-red-800">
+              <p className="text-2xl font-bold text-red-700 dark:text-red-400 font-data">{absentCount}</p>
+              <p className="text-xs text-red-700 dark:text-red-400 font-medium">Absent</p>
             </div>
           </div>
 

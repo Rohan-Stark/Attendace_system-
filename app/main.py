@@ -9,34 +9,49 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="SmartAttend API", version="0.1.0")
 
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Content-Security-Policy"] = "default-src 'self'"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=()"
+
+    path = request.url.path
+    if path in ("/docs", "/redoc", "/docs/oauth2-redirect"):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "img-src 'self' data: https://fastapi.tiangolo.com; frame-ancestors 'none'"
+        )
+    else:
+        response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+
     return response
+
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logger.error(f"Unhandled exception: {exc}", exc_info=True)
-    # Ensure any active DB session is rolled back (FastAPI Depends does this automatically,
-    # but returning a custom response bypasses some lifecycle if it crashed mid-request)
+    logger.error("Unhandled exception on %s %s: %s", request.method, request.url.path, exc, exc_info=True)
     return JSONResponse(
         status_code=500,
-        content={"detail": "An internal server error occurred. Please try again later."}
+        content={"detail": "An internal server error occurred. Please try again later."},
     )
 
-# Setup CORS
-origins = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+
+# Setup CORS — explicit origins only; never allow '*' alongside credentials
+raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173")
+origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip() and origin.strip() != "*"]
+if not origins:
+    origins = ["http://localhost:5173"]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 from app.api import auth, admin, hod, face, attendance, analytics, reports
@@ -50,13 +65,15 @@ app.include_router(attendance.student_router)
 app.include_router(analytics.router)
 app.include_router(reports.router)
 
+
 class HealthResponse(BaseModel):
     status: str
     service: str
+
 
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
     return {
         "status": "ok",
-        "service": "smartattend-backend"
+        "service": "smartattend-backend",
     }

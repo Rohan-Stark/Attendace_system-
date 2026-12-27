@@ -19,20 +19,23 @@ export function LoginPage() {
     setIsLoading(true);
 
     try {
-      const res = await login(loginId, password);
-      
+      const res = await login(loginId.trim(), password);
+
       if (res.requires_password_change) {
         navigate('/change-password');
+      } else if (res.role === 'primary_admin') {
+        navigate('/admin');
+      } else if (res.role === 'hod') {
+        navigate('/hod');
+      } else if (res.role === 'teacher') {
+        navigate('/teacher');
+      } else if (res.role === 'student') {
+        navigate('/student');
       } else {
-        // Route based on role
-        if (res.role === 'primary_admin') navigate('/admin');
-        else if (res.role === 'hod') navigate('/hod');
-        else if (res.role === 'teacher') navigate('/teacher');
-        else if (res.role === 'student') navigate('/student');
-        else navigate('/');
+        navigate('/');
       }
     } catch (err: any) {
-      setError(err.detail || 'Failed to login. Please check your credentials.');
+      setError(err.detail || 'Failed to sign in. Please check your credentials.');
     } finally {
       setIsLoading(false);
     }
@@ -40,11 +43,13 @@ export function LoginPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-6 text-center transition-colors duration-200">Sign in to your account</h2>
-      
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-6 text-center">
+        Sign in to your account
+      </h1>
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage message={error} />
-        
+
         <Input
           label="Login ID (Email or USN)"
           type="text"
@@ -52,8 +57,9 @@ export function LoginPage() {
           onChange={(e) => setLoginId(e.target.value)}
           required
           autoComplete="username"
+          placeholder="name@institution.edu or USN"
         />
-        
+
         <Input
           label="Password"
           type="password"
@@ -62,9 +68,12 @@ export function LoginPage() {
           required
           autoComplete="current-password"
         />
-        
+
         <div className="flex items-center justify-end">
-          <Link to="/forgot-password" className="text-sm font-medium text-blue-600 hover:text-blue-500">
+          <Link
+            to="/forgot-password"
+            className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap rounded transition-colors"
+          >
             Forgot your password?
           </Link>
         </div>

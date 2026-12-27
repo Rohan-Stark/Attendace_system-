@@ -4,7 +4,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { getTeachers, deactivateTeacher } from '../../services/hod.service';
 import type { TeacherResponse } from '../../types/api';
-import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { TeacherForm } from './TeacherForm';
 
@@ -64,12 +64,12 @@ export function TeacherList() {
     }
   };
 
-  if (isLoading) return <LoadingSpinner />;
+  if (isLoading) return <TableSkeleton rows={3} cols={4} />;
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white transition-colors duration-200">Teachers</h1>
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Teachers</h1>
         <Button onClick={handleCreate}>Add Teacher</Button>
       </div>
 
@@ -85,8 +85,8 @@ export function TeacherList() {
         <Tbody>
           {teachers.map((teacher) => (
             <Tr key={teacher.id}>
-              <Td>{teacher.profile?.employee_id || '-'}</Td>
-              <Td className="font-medium">{teacher.profile?.name || '-'}</Td>
+              <Td className="font-data">{teacher.profile?.employee_id || '-'}</Td>
+              <Td className="font-medium text-slate-900 dark:text-white">{teacher.profile?.name || '-'}</Td>
               <Td><StatusBadge status={teacher.is_active} /></Td>
               <Td>
                 <div className="flex space-x-2">

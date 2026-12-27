@@ -75,15 +75,15 @@ export function StudentAttendance() {
           <p className="text-slate-500 dark:text-slate-400 mt-1 transition-colors duration-200">View your submitted attendance history</p>
         </div>
         
-        <div className="flex items-center gap-2 hide-on-print">
-          <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={isExporting || loading || !analytics} className="bg-white dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700 transition-colors duration-200">
-            <FileText className="w-4 h-4 mr-2" /> CSV
+        <div className="flex flex-wrap items-center gap-2 hide-on-print">
+          <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={isExporting || loading || !analytics}>
+            <FileText className="w-4 h-4 mr-1.5" aria-hidden="true" /> CSV
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={isExporting || loading || !analytics} className="bg-white dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700 transition-colors duration-200">
-            <Download className="w-4 h-4 mr-2" /> PDF
+          <Button variant="outline" size="sm" onClick={handleExportPdf} disabled={isExporting || loading || !analytics}>
+            <Download className="w-4 h-4 mr-1.5" aria-hidden="true" /> PDF
           </Button>
           <Button variant="secondary" size="sm" onClick={handlePrint} disabled={loading || !analytics}>
-            <Printer className="w-4 h-4 mr-2" /> Print
+            <Printer className="w-4 h-4 mr-1.5" aria-hidden="true" /> Print
           </Button>
         </div>
       </div>
@@ -103,8 +103,8 @@ export function StudentAttendance() {
                     <BarChart3 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-slate-900 dark:text-white transition-colors duration-200">{totalCount}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium transition-colors duration-200">Total Sessions</p>
+                    <p className="text-2xl font-bold text-slate-900 dark:text-white font-data">{totalCount}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Total Sessions</p>
                   </div>
                 </div>
               </CardContent>
@@ -116,8 +116,8 @@ export function StudentAttendance() {
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 transition-colors duration-200">{presentCount}</p>
-                    <p className="text-xs text-emerald-600 dark:text-emerald-500 font-medium transition-colors duration-200">Present</p>
+                    <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 font-data">{presentCount}</p>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Present</p>
                   </div>
                 </div>
               </CardContent>
@@ -129,8 +129,8 @@ export function StudentAttendance() {
                     <CalendarDays className="w-5 h-5 text-violet-600 dark:text-violet-400" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-violet-700 dark:text-violet-400 transition-colors duration-200">{percentage}%</p>
-                    <p className="text-xs text-violet-600 dark:text-violet-500 font-medium transition-colors duration-200">Attendance Rate</p>
+                    <p className="text-2xl font-bold text-blue-700 dark:text-blue-400 font-data">{percentage}%</p>
+                    <p className="text-xs text-blue-700 dark:text-blue-400 font-medium">Attendance Rate</p>
                   </div>
                 </div>
               </CardContent>
@@ -147,7 +147,7 @@ export function StudentAttendance() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
+                <Table className="border-0 rounded-none shadow-none">
                   <Thead>
                     <Tr>
                       <Th>Date</Th>
